@@ -1,7 +1,7 @@
 extends Node3D
 
 const ROAD_LENGTH: float = 1200.0
-const MAX_SPEED: float = 42.0
+const MAX_SPEED: float = 52.0
 
 var speed: float = 0.0
 var steering: float = 0.0
@@ -14,11 +14,12 @@ var camera: Camera3D
 var speed_label: Label
 var distance_label: Label
 var distance: float = 0.0
-
+var traffic: Array[Node3D] = []
 func _ready() -> void:
 	_build_world()
 	_build_road()
 	_build_truck()
+	_build_traffic()
 	_build_camera()
 	_build_ui()
 
@@ -176,10 +177,16 @@ func _physics_process(delta: float) -> void:
 		target_steer = 1.0
 	if steer_right:
 		target_steer = -1.0
-	steering = move_toward(steering, target_steer, delta * 2.4)
-	truck.rotation.y = lerpf(truck.rotation.y, steering * 0.24, delta * 2.0)
+	steering = move_toward(steering, target_steer, delta * 2.4)	truck.rotation.y = lerpf(truck.rotation.y, steering * 0.24, delta * 2.0)
 	truck.position.x = clampf(truck.position.x + steering * speed * delta * 0.12, -5.0, 5.0)
 	truck.position.z -= speed * delta * 0.42
+	for i in range(traffic.size()):
+	var car := traffic[i]
+
+	car.position.z += (18.0 + speed * 0.42) * delta
+
+	if car.position.z > truck.position.z + 35.0:
+		car.position.z = truck.position.z - 180.0 - float(i) * 75.0
 	distance += speed * delta / 3600.0
 	camera.position = camera.position.lerp(truck.position + Vector3(0.0, 7.0, 13.5), delta * 3.0)
 	camera.look_at(truck.position + Vector3(0.0, 1.4, -4.0), Vector3.UP)
@@ -207,3 +214,35 @@ func _box(dimensions: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 
 func _add_box_to(parent: Node3D, dimensions: Vector3, at: Vector3, color: Color) -> void:
 	parent.add_child(_box(dimensions, at, color))
+func _build_traffic() -> void:
+	var colors := [
+		Color.BLUE,
+		Color.YELLOW,
+		Color.GREEN,
+		Color.RED,
+		Color.GRAY
+	]
+
+	for i in range(5):
+		var car := Node3D.new()
+		add_child(car)
+
+		_add_box_to(
+			car,
+			Vector3(2.0, 0.8, 3.8),
+			Vector3(0, 0.75, 0),
+			colors[i]
+		)
+
+		_add_box_to(
+			car,
+			Vector3(1.65, 0.65, 1.7),
+			Vector3(0, 1.35, -0.25),
+			Color(0.12, 0.20, 0.27)
+		)
+
+		car.position = Vector3(
+			-3.6, 0, -90.0 - float(i) * 95.0
+		)
+
+		traffic.append(car)
